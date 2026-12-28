@@ -246,7 +246,18 @@ Accessed via the app's side menu → "System settings", or specifically "Install
 
 Comparison against the integration:
 - **Pump management** (Individual/Common) corresponds exactly to `PumpManagementSelect`/`get_pump_management()`/`sys_pump_management` in [select.py](custom_components/uponorx265/select.py) and [__init__.py](custom_components/uponorx265/__init__.py) — the same `"0"`/`"1"` values.
-- **Controller relays** corresponds to `ControllerRelayConfigSelect`/`get_controller_relayconfig()` (`C?_controller_relays_config`) in the same files; the integration's `RELAY_CONFIG_OPTIONS` (`not_in_use`/`pump_heater`/`pump_eco_comfort`/`not_configured`) is a simplified subset of the app's combination table.
+- **Controller relays** corresponds to `ControllerRelayConfigSelect`/`get_controller_relayconfig()` (`C?_controller_relays_config`) in the same files; the names and the choices follow the app (read from Smatrix Pulse 2 for Android, 1.0.5):
+
+  | Value | Main controller (C1) | Sub-controller |
+  |---|---|---|
+  | `0` | Pump / Dehumidifier (needs cooling) | Pump / Dehumidifier (needs cooling) |
+  | `1` | Pump / Heat-cool switch (needs cooling) | Pump / Heat-cool switch; without cooling, Pump / Not used |
+  | `2` | Chiller / Heater (needs cooling) | – |
+  | `3` | Pump / Heater | – |
+  | `4` | Pump / Eco / Comfort | – |
+  | `7` | Not configured | Not configured |
+
+  "Needs cooling" means it is only offered while `sys_cooling_available` is `1`. On a sub-controller "Pump" becomes "Not used" while pump management is common, so `1` is *Not in use* only there, and only without cooling. A value that is set but not offered is still shown. When switching pump management to common without cooling, the app also resets every controller's relays to `7`; the integration does not.
 - **Bypass room, max 2 per controller** confirms exactly the business rule already hardcoded in `BypassEnableSwitch.async_turn_on` ([switch.py](custom_components/uponorx265/switch.py)) — the app's limit and the integration's limit are therefore identical.
 - **Cooling, GPI configuration, Valve/pump exercise, Autobalancing, Low average temperature limit, Installation name, System information, Supply temp. control** have no equivalent in the integration today.
 

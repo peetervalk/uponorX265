@@ -223,6 +223,12 @@
         "name": "Reglercentralens reläer",
         "state": {
           "not_in_use": "Ej i bruk",
+          "pump_only": "Pump / Används ej",
+          "pump_heat_cool": "Pump / Växling värme-kyla",
+          "heat_cool": "Används ej / Växling värme-kyla",
+          "pump_dehumidifier": "Pump / Avfuktare",
+          "dehumidifier": "Används ej / Avfuktare",
+          "chiller_heater": "Kylaggregat / Värmekälla",
           "pump_heater": "Pump / Värmekälla",
           "pump_eco_comfort": "Pump / Eco / Komfort",
           "not_configured": "Ej konfigurerad"
@@ -268,6 +274,12 @@
         "name": "Reglercentralens reläer",
         "state": {
           "not_in_use": "Ej i bruk",
+          "pump_only": "Pump / Används ej",
+          "pump_heat_cool": "Pump / Växling värme-kyla",
+          "heat_cool": "Används ej / Växling värme-kyla",
+          "pump_dehumidifier": "Pump / Avfuktare",
+          "dehumidifier": "Används ej / Avfuktare",
+          "chiller_heater": "Kylaggregat / Värmekälla",
           "pump_heater": "Pump / Värmekälla",
           "pump_eco_comfort": "Pump / Eco / Komfort",
           "not_configured": "Ej konfigurerad"

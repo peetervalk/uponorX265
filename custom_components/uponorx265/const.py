@@ -143,6 +143,27 @@ FLAG_DEFAULTS = {
     CONF_INSTALLER_SETTINGS: False,
 }
 
+# C?_controller_relays_config -> what the controller's two relays are used for.
+#
+# The values and combinations Uponor's own app uses (Smatrix Pulse 2 for
+# Android, 1.0.5). On a sub-controller the same value can mean something else -
+# see UponorStateProxy.get_relay_config_names().
+RELAY_CONFIGS = {
+    "0": "pump_dehumidifier",
+    "1": "pump_heat_cool",
+    "2": "chiller_heater",
+    "3": "pump_heater",
+    "4": "pump_eco_comfort",
+    "7": "not_configured",
+}
+# The values the app offers, by (main controller, cooling available).
+RELAY_CONFIG_CHOICES = {
+    (True, True): ("0", "1", "2", "3", "4", "7"),
+    (True, False): ("3", "4", "7"),
+    (False, True): ("0", "1", "7"),
+    (False, False): ("1", "7"),
+}
+
 TOO_HIGH_TEMP_LIMIT = 4508
 DEFAULT_TEMP = 20
 

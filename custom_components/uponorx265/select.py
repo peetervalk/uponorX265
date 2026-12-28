@@ -9,13 +9,6 @@ _LOGGER = logging.getLogger(__name__)
 
 PUMP_MANAGEMENT_OPTIONS = {"0": "individual", "1": "common"}
 
-RELAY_CONFIG_OPTIONS = {
-    "1": "not_in_use",
-    "3": "pump_heater",
-    "4": "pump_eco_comfort",
-    "7": "not_configured",
-}
-
 
 async def async_setup_entry(hass, entry, async_add_entities):
     unique_id = get_unique_id_from_config_entry(entry)
@@ -59,17 +52,27 @@ class PumpManagementSelect(UponorControllerEntity, SelectEntity):
 
 class ControllerRelayConfigSelect(UponorControllerEntity, SelectEntity):
     _attr_translation_key = "relay_config"
-    _attr_options = list(RELAY_CONFIG_OPTIONS.values())
 
     def __init__(self, unique_instance_id, state_proxy, controller):
         super().__init__(unique_instance_id, state_proxy, controller)
         self._attr_unique_id = f"{unique_instance_id}_{state_proxy.get_controller_id(controller)}_relay_config"
 
     @property
+    def options(self):
+        options = self._state_proxy.get_relay_config_choices(self._controller)
+        # A value that is set but not on offer still has to be listed, or Home
+        # Assistant shows the select as unknown.
+        current = self.current_option
+        if current is not None and current not in options:
+            options.append(current)
+        return options
+
+    @property
     def current_option(self):
         return self._state_proxy.get_controller_relayconfig(self._controller)
 
     async def async_select_option(self, option: str) -> None:
-        raw = next(k for k, v in RELAY_CONFIG_OPTIONS.items() if v == option)
+        names = self._state_proxy.get_relay_config_names(self._controller)
+        raw = next(k for k, v in names.items() if v == option)
         await self._state_proxy.async_set_controller_relayconfig(self._controller, raw)
         self.async_write_ha_state()

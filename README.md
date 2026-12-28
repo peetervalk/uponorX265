@@ -135,7 +135,7 @@ turning it on.
 
 | Entity | Device | Description |
 |---|---|---|
-| Controller relays | Controller | Relay configuration — Not in use / Pump+Heater / Pump+Eco+Comfort / Not configured (installer mode only) |
+| Controller relays | Controller | Relay configuration (installer mode only). The options are the ones the Uponor app offers: they depend on whether it is the main controller or a sub-controller, on whether the system can cool and, for sub-controllers, on pump control |
 | Pump control | Controller (C1) | Individual or common pump control (installer mode only) |
 
 ### Numbers

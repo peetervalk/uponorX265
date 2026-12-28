@@ -61,6 +61,8 @@ from .const import (
     THERMOSTAT_MODELS,
     THERMOSTAT_MODEL_SERIES,
     CONF_INSTALLER_SETTINGS,
+    RELAY_CONFIGS,
+    RELAY_CONFIG_CHOICES,
     ISSUE_THERMOSTAT_CONTACT_LOST,
     THERMOSTAT_CONTACT_LOST_ISSUE_KEYS,
     ISSUE_GATEWAY_UNREACHABLE,
@@ -1197,19 +1199,32 @@ class UponorStateProxy:
             return STATUS_ERROR_MAINCONTROLER_FAIL
         return STATUS_ONLINE
         
+    def get_relay_config_names(self, controller):
+        """{raw value: name} of the relay configurations, as they apply to this controller.
+
+        On a sub-controller the first relay has no pump while pump control is
+        common, and the second one switches heating/cooling only if the system
+        can cool. The main controller (C1) always has both.
+        """
+        names = dict(RELAY_CONFIGS)
+        if controller != "C1":
+            has_pump = str(self.get_pump_management()) != "1"
+            names["0"] = "pump_dehumidifier" if has_pump else "dehumidifier"
+            if self.is_cool_available():
+                names["1"] = "pump_heat_cool" if has_pump else "heat_cool"
+            else:
+                names["1"] = "pump_only" if has_pump else "not_in_use"
+        return names
+
+    def get_relay_config_choices(self, controller):
+        """The relay configurations Uponor's app offers for this controller."""
+        names = self.get_relay_config_names(controller)
+        choices = RELAY_CONFIG_CHOICES[(controller == "C1", self.is_cool_available())]
+        return [names[raw] for raw in choices]
+
     def get_controller_relayconfig(self, controller):
-        var = controller + '_controller_relays_config'
-        if var in self._data:
-            match self._data[var]:
-                case "1":
-                    return "not_in_use"
-                case "3":
-                    return "pump_heater"
-                case "4":
-                    return "pump_eco_comfort"
-                case "7":
-                    return "not_configured"
-        return None
+        raw = self._data.get(controller + '_controller_relays_config')
+        return self.get_relay_config_names(controller).get(str(raw))
 
     async def async_set_controller_relayconfig(self, controller, value):
         var = controller + '_controller_relays_config'

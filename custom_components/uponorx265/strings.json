@@ -223,6 +223,12 @@
         "name": "Controller relays",
         "state": {
           "not_in_use": "Not in use",
+          "pump_only": "Pump / Not used",
+          "pump_heat_cool": "Pump / Heat-cool switch",
+          "heat_cool": "Not used / Heat-cool switch",
+          "pump_dehumidifier": "Pump / Dehumidifier",
+          "dehumidifier": "Not used / Dehumidifier",
+          "chiller_heater": "Chiller / Heater",
           "pump_heater": "Pump / Heater",
           "pump_eco_comfort": "Pump / Eco / Comfort",
           "not_configured": "Not configured"
@@ -268,6 +274,12 @@
         "name": "Controller relays",
         "state": {
           "not_in_use": "Not in use",
+          "pump_only": "Pump / Not used",
+          "pump_heat_cool": "Pump / Heat-cool switch",
+          "heat_cool": "Not used / Heat-cool switch",
+          "pump_dehumidifier": "Pump / Dehumidifier",
+          "dehumidifier": "Not used / Dehumidifier",
+          "chiller_heater": "Chiller / Heater",
           "pump_heater": "Pump / Heater",
           "pump_eco_comfort": "Pump / Eco / Comfort",
           "not_configured": "Not configured"
