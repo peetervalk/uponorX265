@@ -1,5 +1,4 @@
 import asyncio
-import math
 import logging
 from datetime import timedelta
 
@@ -1617,6 +1616,17 @@ class UponorStateProxy:
     # -------------------------------------------------------------------------
     # Temperatures & humidity
 
+    # The gateway counts in tenths of a degree Fahrenheit. Both directions
+    # round to the nearest step, as Uponor's app does, so that a target reads
+    # back as the temperature that was set.
+    @staticmethod
+    def _to_raw(temp: float) -> int:
+        return round(temp * 18 + 320)
+
+    @staticmethod
+    def _to_celsius(raw: int) -> float:
+        return round((raw - 320) / 18, 1)
+
     @staticmethod
     def _raw_temp_is_valid(raw: int) -> bool:
         """False for the 32767 'no value' sentinel and other out-of-range raws."""
@@ -1801,14 +1811,13 @@ class UponorStateProxy:
         var = thermostat + '_setpoint'
         if var in self._data:
             raw = int(self._data[var])
-            temp = math.floor((raw - 320) / 1.8) / 10
-            return math.floor((raw - self.get_active_setback(thermostat, temp) - 320) / 1.8) / 10
+            return self._to_celsius(raw - self.get_active_setback(thermostat, self._to_celsius(raw)))
 
     def get_setpoint_raw(self, thermostat):
         """Get the raw setpoint value (with offset applied, as stored in the system)"""
         var = thermostat + '_setpoint'
         if var in self._data:
-            return math.floor((int(self._data[var]) - 320) / 1.8) / 10
+            return self._to_celsius(int(self._data[var]))
         return None
 
     def get_active_setback(self, thermostat, temp):
@@ -2389,7 +2398,7 @@ class UponorStateProxy:
 
     async def async_set_setpoint(self, thermostat, temp):
         var = thermostat + '_setpoint'
-        setpoint = int(temp * 18 + self.get_active_setback(thermostat, temp) + 320)
+        setpoint = self._to_raw(temp) + self.get_active_setback(thermostat, temp)
         await self._client.send_data({var: setpoint})
         self._data[var] = setpoint
         self._hass.async_create_task(self.call_state_update())
