@@ -1405,9 +1405,16 @@ class UponorStateProxy:
                     [thermostat for thermostat in thermostats if thermostat + '_rh' in self._data and int(self._data[thermostat + '_rh']) != 0]
                     + self._storage_metadata.get("humidity", [])
                 )),
+                # A cached entry is dropped once its thermostat says that its
+                # probe is not a floor probe; versions up to 1.1.13 cached
+                # every external probe here.
                 "floor": list(dict.fromkeys(
-                    [thermostat for thermostat in thermostats if thermostat + '_external_temperature' in self._data and int(self._data[thermostat + '_external_temperature']) != 32767]
-                    + self._storage_metadata.get("floor", [])
+                    [thermostat for thermostat in thermostats if thermostat + '_external_temperature' in self._data and self.has_floor_temperature(thermostat)]
+                    + [
+                        thermostat for thermostat in self._storage_metadata.get("floor", [])
+                        if self._is_floor_control_mode(thermostat)
+                        or not self._is_signature_reliable(thermostat)
+                    ]
                 )),
                 "battery": list(dict.fromkeys(
                     [thermostat for thermostat in thermostats if self.has_battery(thermostat)]
@@ -1703,10 +1710,20 @@ class UponorStateProxy:
         if var in self._data:
             return int(self._data[var])
 
+    def _is_floor_control_mode(self, thermostat):
+        """Whether an external probe on this thermostat would be a floor probe.
+
+        The thermostat has one probe input, and its control mode says what is
+        connected to it: in Uponor's app 1 is a floor probe and 2 an outdoor
+        sensor. True when the gateway does not report the mode, since the
+        reading itself is then all there is to go by.
+        """
+        return str(self._data.get(thermostat + '_regulation_mode', "1")) == "1"
+
     def has_floor_temperature(self, thermostat):
         var = thermostat + '_external_temperature'
         if var in self._data:
-            return int(self._data[var]) != 32767
+            return self._is_floor_control_mode(thermostat) and int(self._data[var]) != 32767
         return thermostat in self._storage_metadata.get("floor", [])
 
     def has_battery(self, thermostat):

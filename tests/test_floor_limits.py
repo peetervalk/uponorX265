@@ -145,6 +145,74 @@ async def test_installer_mode_on_shows_the_limits_as_numbers(hass):
 
 
 # ---------------------------------------------------------------------------
+# What the probe is
+# ---------------------------------------------------------------------------
+# A thermostat has one probe input, and its control mode says what is wired to
+# it. Uponor's app: 1 is a floor probe, 2 an outdoor sensor.
+
+FLOOR_ENTITIES = [
+    (domain, suffix)
+    for domain, suffixes in (
+        ("sensor", ("floor_temp", "floor_min_limit", "floor_max_limit")),
+        ("number", ("floor_min_limit", "floor_max_limit")),
+    )
+    for suffix in suffixes
+]
+
+
+@pytest.mark.parametrize(("mode", "is_floor"), [("0", False), ("1", True), ("2", False), ("3", False)])
+async def test_only_floor_control_mode_makes_it_a_floor_probe(hass, mode, is_floor):
+    proxy = make_state_proxy(hass, data={**LIVE_DATA, f"{PROBED}_regulation_mode": mode})
+
+    assert proxy.has_floor_temperature(PROBED) is is_floor
+
+
+async def test_floor_control_mode_without_a_reading_is_no_floor_probe(hass):
+    proxy = make_state_proxy(hass, data={**LIVE_DATA, f"{BARE}_regulation_mode": "1"})
+
+    assert proxy.has_floor_temperature(BARE) is False
+
+
+@pytest.mark.parametrize("installer_settings", [True, False])
+async def test_an_outdoor_sensor_gets_no_floor_entities(hass, installer_settings):
+    with patch.dict(LIVE_DATA, {f"{PROBED}_regulation_mode": "2"}):
+        await _setup(hass, installer_settings)
+
+    for domain, suffix in FLOOR_ENTITIES:
+        assert _state(hass, domain, PROBED_ID, suffix) is None
+
+
+async def test_the_cache_forgets_an_outdoor_sensor_once_the_mode_is_known(hass):
+    """Versions up to 1.1.13 cached every external probe as a floor probe."""
+    proxy = make_state_proxy(hass, data={**LIVE_DATA, f"{PROBED}_regulation_mode": "2"})
+    proxy._storage_metadata = {"floor": [PROBED]}
+
+    await proxy._async_persist_discovery_metadata()
+
+    assert proxy._storage_metadata["floor"] == []
+
+
+@pytest.mark.parametrize(
+    "placeholder",
+    [
+        {"cust_controller_1_lost": "1", f"{PROBED}_regulation_mode": "0"},
+        {f"{PROBED}_stat_rf_error": "1", f"{PROBED}_regulation_mode": "0"},
+        {f"{PROBED}_regulation_mode": "1"},
+    ],
+    ids=["controller lost", "thermostat lost", "one bad poll"],
+)
+async def test_the_cache_keeps_a_floor_probe_through_an_outage(hass, placeholder):
+    proxy = make_state_proxy(
+        hass, data={**LIVE_DATA, f"{PROBED}_external_temperature": "32767", **placeholder}
+    )
+    proxy._storage_metadata = {"floor": [PROBED]}
+
+    await proxy._async_persist_discovery_metadata()
+
+    assert proxy._storage_metadata["floor"] == [PROBED]
+
+
+# ---------------------------------------------------------------------------
 # Writing
 # ---------------------------------------------------------------------------
 
