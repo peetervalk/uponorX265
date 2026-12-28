@@ -107,6 +107,12 @@ Choosing a preset from Home Assistant acts on the whole system, not just that ro
 and **Away** both turn on forced ECO for every thermostat (the same as the Away switch), and
 **Comfort** turns it off for every thermostat.
 
+**Target temperature during ECO or Away:** setting it changes the room's ECO setback, for this and
+every later ECO period; the comfort temperature stays as it is. The setback changes in steps of
+half a degree, as in the Uponor app, so the target can end up a little beside the one you asked for
+if the comfort temperature is not a whole or half degree. A target warmer than comfort
+(colder, when cooling) is rejected with an error that says why.
+
 **Dial thermostats (T-144/T-145/T-165):** the physical dial is in control unless the preset is
 **HA controlled**. Setting a target temperature from HA in any other preset is rejected with an
 error explaining why, and the displayed temperature is refreshed from the controller.

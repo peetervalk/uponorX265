@@ -126,6 +126,12 @@
   "exceptions": {
     "temperature_not_controllable": {
       "message": "{room_name}: temperature is controlled by the physical thermostat dial. Switch to the 'HA controlled' preset to set temperature from Home Assistant."
+    },
+    "target_above_comfort": {
+      "message": "{room_name} is in ECO or Away and can't be set above its comfort temperature ({comfort}). To go higher, end ECO first."
+    },
+    "target_below_comfort": {
+      "message": "{room_name} is in ECO or Away and can't be set below its comfort temperature ({comfort}) while cooling. To go lower, end ECO first."
     }
   },
   "issues": {

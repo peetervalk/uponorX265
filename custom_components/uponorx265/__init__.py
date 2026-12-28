@@ -8,8 +8,8 @@ from homeassistant.core import HomeAssistant, SupportsResponse
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import Platform
 
-from homeassistant.const import CONF_HOST, CONF_NAME, ATTR_DEVICE_ID
-from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.const import CONF_HOST, CONF_NAME, ATTR_DEVICE_ID, UnitOfTemperature
+from homeassistant.exceptions import ConfigEntryNotReady, ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_time_interval
@@ -1827,12 +1827,13 @@ class UponorStateProxy:
            (max_lim is not None and abs(temp - max_lim) < 0.05):
             return 0
 
-        cool_setback = 0
-        var_cool_setback = 'sys_heat_cool_offset'
-        if var_cool_setback in self._data and self.is_cool_enabled():
-            cool_setback = int(self._data[var_cool_setback]) * -1
+        return self._get_active_cool_setback() + self._get_active_eco_setback(thermostat)
 
-        return cool_setback + self._get_active_eco_setback(thermostat)
+    def _get_active_cool_setback(self):
+        var = 'sys_heat_cool_offset'
+        if var in self._data and self.is_cool_enabled():
+            return int(self._data[var]) * -1
+        return 0
 
     def _get_active_eco_setback(self, thermostat):
         var = thermostat + '_eco_offset'
@@ -2373,23 +2374,38 @@ class UponorStateProxy:
         await self.async_set_setpoint(thermostat, temp)
 
     async def async_set_setback_target(self, thermostat, temp):
-        current_target = self.get_setpoint(thermostat)
-        if current_target is None:
+        """Reach a target during ECO or Away by changing the room's ECO setback.
+
+        The comfort setpoint is left alone. The setback is set in steps of half
+        a degree, as in Uponor's app. Comfort itself is a setback of 0. A
+        target warmer than that (when cooling: colder) is refused, since the
+        system has no negative setback, and the error says why.
+        """
+        var = thermostat + '_setpoint'
+        if var not in self._data:
             await self.async_set_setpoint(thermostat, temp)
             return
 
-        active_eco_setback = self._get_active_eco_setback(thermostat)
-        comfort_target = current_target + active_eco_setback / 18
-        mode = -1 if self.is_cool_enabled() else 1
-        offset = round((comfort_target - temp) * 18 / mode)
+        units = self._hass.config.units
+        cooling = self.is_cool_enabled()
+        comfort = int(self._data[var]) - self._get_active_cool_setback()
+        offset = comfort - self._to_raw(temp)
+        if cooling:
+            offset = -offset
+        # Half a degree in the user's own unit: 9 raw in Celsius, 5 in Fahrenheit.
+        step = 9 if units.temperature_unit == UnitOfTemperature.CELSIUS else 5
+        offset = round(offset / step) * step
 
         if offset < 0:
-            _LOGGER.warning(
-                "Requested setback target %.1f for %s would require a negative eco offset; using 0 instead",
-                temp,
-                thermostat,
+            comfort_temp = units.temperature(self._to_celsius(comfort), UnitOfTemperature.CELSIUS)
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="target_below_comfort" if cooling else "target_above_comfort",
+                translation_placeholders={
+                    "room_name": self.get_room_name(thermostat),
+                    "comfort": f"{comfort_temp:.1f} {units.temperature_unit}",
+                },
             )
-            offset = 0
 
         var = thermostat + '_eco_offset'
         await self._client.send_data({var: offset})

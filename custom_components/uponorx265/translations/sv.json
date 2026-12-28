@@ -126,6 +126,12 @@
   "exceptions": {
     "temperature_not_controllable": {
       "message": "{room_name}: temperaturen styrs av det fysiska termostatvredet. Byt till förinställningen 'HA-styrd' för att ställa in temperaturen från Home Assistant."
+    },
+    "target_above_comfort": {
+      "message": "{room_name} är i ECO eller Borta och kan inte ställas in högre än komforttemperaturen ({comfort}). Avsluta ECO först för att gå högre."
+    },
+    "target_below_comfort": {
+      "message": "{room_name} är i ECO eller Borta och kan inte ställas in lägre än komforttemperaturen ({comfort}) vid kylning. Avsluta ECO först för att gå lägre."
     }
   },
   "issues": {
